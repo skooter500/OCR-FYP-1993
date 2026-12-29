@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musical OCR System (1993) - run it in your browser</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-dos@8.5.4/dist/js-dos.css">
+<script src="https://cdn.jsdelivr.net/npm/js-dos@8.5.4/dist/js-dos.js"></script>
+<style>
+  html, body { background: #14161c !important; }
+  body { margin: 0; color: #dde; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  p { margin: 0 0 16px; }
+  a { color: #8bf; }
+  #dos { width: 100%; aspect-ratio: 4 / 3; background: #000; margin-bottom: 20px; }
+  #error { color: #f99; }
+  kbd { border: 1px solid #667; border-radius: 4px; padding: 0 5px; font-size: .9em; }
+  ol { list-style: decimal; padding-left: 1.5em; }
+  li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Musical OCR System</h1>
+  <p>Bryan Duggan's 1993 final year project, running in DOSBox.
+     <a href="https://github.com/skooter500/OCR-FYP-1993">Source and README</a></p>
+  <p id="error" role="alert" hidden></p>
+  <div id="dos"></div>
+  <ol>
+    <li>Press the play button, then click the DOS screen so it receives your keys.</li>
+    <li>Choose <b>Use graphics</b> with <kbd>&uarr;</kbd> <kbd>&darr;</kbd> and <kbd>Enter</kbd>.</li>
+    <li>For the input file, type <kbd>1</kbd> and press <kbd>Enter</kbd>, then press any key once it has loaded.</li>
+    <li>For the output file, type a name such as <kbd>OUT</kbd> and press <kbd>Enter</kbd>.</li>
+    <li>Press any key to step through each stage of the analysis.</li>
+    <li>At the end, choose <b>Play</b> to hear the tune on the PC speaker.</li>
+  </ol>
+</main>
+<script>
+const FILES = ["OCR.EXE", "1.PCX", "2.PCX", "3.PCX", "4.PCX", "5.PCX", "6.PCX", "7.PCX", "8.PCX", "9.PCX"];
+
+const CONF = `[sdl]
+autolock=false
+[dosbox]
+machine=svga_s3
+memsize=16
+[cpu]
+core=auto
+cputype=auto
+cycles=20000
+[mixer]
+nosound=false
+rate=44100
+[speaker]
+pcspeaker=true
+pcrate=44100
+[autoexec]
+@echo off
+mount c .
+c:
+OCR.EXE
+cls
+echo Type OCR to run it again, or TYPE OUT.MUS to see the result saved as OUT.
+`;
+
+async function load(name) {
+  const res = await fetch("project/" + name);
+  if (!res.ok) throw new Error(name + ": HTTP " + res.status);
+  return { path: name, contents: new Uint8Array(await res.arrayBuffer()) };
+}
+
+Promise.all(FILES.map(load)).then((initFs) => {
+  Dos(document.getElementById("dos"), {
+    dosboxConf: CONF,
+    initFs,
+    pathPrefix: "https://cdn.jsdelivr.net/npm/js-dos@8.5.4/dist/emulators/",
+    backend: "dosbox",
+    noCloud: true,
+    autoStart: false,
+    theme: "dark",
+  });
+}).catch((err) => {
+  const box = document.getElementById("error");
+  box.textContent = "Could not start DOSBox (" + err.message + "). If you opened this file directly, serve the folder over HTTP instead.";
+  box.hidden = false;
+});
+</script>
+</body>
+</html>
